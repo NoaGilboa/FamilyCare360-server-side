@@ -1,16 +1,12 @@
-# Use an official OpenJDK runtime as a parent image
-FROM openjdk:21-jdk-slim
+# Build stage: compile the Spring Boot jar inside the container
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY . .
+RUN sh gradlew bootJar -x test --no-daemon \
+    && find build/libs -name '*.jar' ! -name '*-plain.jar' -exec cp {} /app.jar \;
 
-#VOLUME /tmp
-
-# Define the JAR file name
-ARG JAR_FILE=build/libs/2024b.yarden.cherry-final.jar
-
-# Copy the JAR file into the container
-COPY ${JAR_FILE} app.jar
-
-# Make port 80 available to the world outside this container
-EXPOSE 80
-
-# Run the JAR file
+# Run stage
+FROM eclipse-temurin:21-jre
+COPY --from=build /app.jar /app.jar
+EXPOSE 8084
 ENTRYPOINT ["java","-jar","/app.jar"]
